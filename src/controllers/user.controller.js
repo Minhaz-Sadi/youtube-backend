@@ -202,12 +202,33 @@ const logoutUser = asyncHandler(async(req, res) => {
     // 3. cookies --> refresh ans access token clear
     // 4. send a response
 
-    await User.findByIdAndUpdate(
-        req.user,{
-            $sunset: {
-                
+   const user = await User.findByIdAndUpdate(
+        req.user._id,
+        {
+            $unset: {
+                refreshToken: 1 // this remove refresh token value
             } 
+        },
+        {
+            new: true
         }
+    )
+
+    if(!user){
+        console.log("no user found for logout ");
+    }
+
+    const options = {
+        httpOnly: true,
+        secure: true
+    }
+
+    return res
+    .status(200)
+    .clearCookie("access_token", options)
+    .clearCookie("refresh_token", options)
+    .json(
+        new ApiResponse(200, {}, "user loged out")
     )
 })
 
