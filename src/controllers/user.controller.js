@@ -4,6 +4,7 @@ import mongoose from "mongoose"
 import {User} from "../model/user.model.js"
 import { uploadOnCloudinary } from "../utils/cloudinary.js"
 import {ApiResponse} from "../utils/ApiResponse.js"
+import jwt from "jsonwebtoken"
 
 
 const registerUser = asyncHandler(async (req, res) => {
@@ -233,4 +234,59 @@ const logoutUser = asyncHandler(async(req, res) => {
 })
 
 
-export {registerUser, loginUser, logoutUser}
+// Refresh Token Build
+
+const refreshAccessToken = asyncHandler(
+    async (req, res)=>{
+        /*
+        1. access token expire - > refresh token expire?
+        2. refresh - > access token
+        */
+       const incomingRefreshToken = req.cookies.refresh_token;
+
+       if(!incomingRefreshToken){
+        throw new ApiError(401, "unauthorized request");
+       }
+
+       const decodedToken = jwt.verify(incomingRefreshToken, process.env.REFRESH_TOKEN_SECRET);
+
+       const user = await User.findById(decodedToken?._id);
+
+       if(!user){
+        throw new ApiError(401, "Invalid refresh token")
+       }
+
+       // cross check
+       if(incomingRefreshToken != user.refreshToken){
+        throw new ApiError(401, "Refresh Token is Expire");
+       }
+
+       const accessToken = await user.generateAccessToken();
+
+       const refreshToken = await user.generateRefreshToken();
+
+       user.refreshToken = refreshToken;
+       await user.save({validateBeforeSave: false});
+
+       const options = { // for secure, only admin can handle
+        httpOnly: true,
+        secure: true
+       }
+
+       return res
+       .status(200)
+       .cookie("access_token", accessToken, options)
+       .cookie("refresh_token", refreshToken, options)
+       .json(
+        new ApiResponse(200,
+            {
+                accessToken: accessToken,
+                refreshToken: refreshToken
+            },
+            "access token updated"
+        )
+       )
+    }
+)
+
+export {registerUser, loginUser, logoutUser, refreshAccessToken}
