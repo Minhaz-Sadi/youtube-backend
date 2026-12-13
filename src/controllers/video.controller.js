@@ -149,10 +149,84 @@ const updateVideo = asyncHandler(
     }
 )
 
-// const  = asyncHandler(
-//     async(req, res)=>{
+const deleteVideo = asyncHandler(
+    async(req, res)=>{
+        const {videoId} = req.params
+        if(!videoId.trim()){
+            throw new ApiError(404, "video id is missing")
+        }
 
-//     }
-// )
+        const video = await Video.findById(videoId)
 
-export {publishAVideo, getVideoById, updateVideo}
+        if(!video){
+            throw new ApiError(400, "video is not found in db")
+        }
+
+
+        const response = await cloudinary.uploader.destroy(video.thumbnail, video.videoFile)
+        if(response){
+            console.log("old thumbnail and video file deleted successfully");
+        }
+
+        // remove video
+        const rmVideo = await Video.findByIdAndDelete(videoId);
+
+        if(!rmVideo){
+            throw new ApiError(500, "something went wrong while deleting video")
+        }
+
+        return res
+        .status(200)
+        .json(
+            new ApiResponse(200, [], "video file deleted succesfully")
+        )
+
+
+    }
+)
+
+const togglePublishStatus = asyncHandler(
+    async(req, res)=>{
+
+        const {videoId} = req.params
+        if(!videoId.trim()){
+            throw new ApiError(404, "video id is missing")
+        }
+
+        const video = await Video.findById(videoId)
+
+        if(!video){
+            throw new ApiError(400, "video is not found in db")
+        }
+
+        const status = video.isPublished;
+
+        console.log(status);
+
+        const updatedVideo = await Video.findByIdAndUpdate(
+            videoId,
+            {
+                $set:{
+                    isPublished: status === true? false: true
+                }
+            },
+            {
+                new: true
+            }
+        ).select("-description -duration -views")
+
+        if(!updatedVideo){
+            throw new ApiError(500, "something went wrong while updating the publishedStatus")
+        }
+
+        return res
+        .status(200)
+        .json(
+            new ApiResponse(200, updatedVideo, "changed publishedStatus succesfully")
+        )
+        
+
+    }
+)
+
+export {publishAVideo, getVideoById, updateVideo, deleteVideo, togglePublishStatus}
