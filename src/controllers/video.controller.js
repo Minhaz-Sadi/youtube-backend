@@ -1,7 +1,158 @@
+import {asyncHandler} from "../utils/AsyncHandler.js"
+import {uploadOnCloudinary} from "../utils/cloudinary.js"
+import {ApiResponse} from "../utils/ApiResponse.js"
+import {ApiError} from "../utils/ApiError.js"
+import {Video} from "../model/video.model.js"
 
+import {v2 as cloudinary} from "cloudinary"
+//publicavideo,getvideobyId,updatevideo,deletevideo,togglepubish status
 
-const uploadVideo = () => {
-    
-}
+const publishAVideo = asyncHandler(
+    async (req, res) => {
+        /*
+        1.first user have to authorized to publish a video
+        2) videos details extract 
+        3) videos - >local storage - > cloudinary - >url
+        */
 
-export {uploadVideo}
+        const {title, description} = req.body;
+
+        if(
+            [title, description].some((field)=>field?.toLowerCase()==="")
+        ){
+            throw new ApiError(404, "title and description needed"); 
+        }
+
+        //=== upload video in local file-> multer handle in route --> imagine here ===
+
+        const videoLocalPath = req.files?.videoFile[0].path;
+        const thumbnailLocalPath = req.files?.thumbnail[0].path;
+
+        if(!videoLocalPath){
+            throw new ApiError(400, "video file is required")
+        }
+
+        if(!thumbnailLocalPath){
+            throw new ApiError(400, "thumbnail file is required")
+        }
+        
+        const uploadedVideo = await uploadOnCloudinary(videoLocalPath);
+        const uploadedThumbnail = await uploadOnCloudinary(thumbnailLocalPath);
+        
+        if(!uploadedVideo){
+            throw new ApiError(400, "upload video failure")
+        }
+
+        if(!uploadedThumbnail){
+            throw new ApiError(400, "upload thumbnail failure")
+        }
+
+        const video = await Video.create({
+            videoFile: uploadedVideo?.url || "",
+            thumbnail: uploadedThumbnail?.url || "",
+            title: title,
+            description: description,
+            duration: uploadedVideo?.duration || "",
+            videoUploader: req.user._id
+        })
+
+        const publishVideo = await Video.findById(video._id); // just cross check
+        if(!publishVideo){
+            throw new ApiError(500, "something went wrong while video")
+        }
+
+        return res
+        .status(201)
+        .json(
+            new ApiResponse(201, publishVideo, "video uploaded successfully")
+        )
+    }
+)
+
+const getVideoById = asyncHandler(
+    async(req, res)=>{
+        const {videoId} = req.params
+        
+        if(!videoId.trim()){
+            throw new ApiError(404, "video is missing")
+        }
+        const video = await Video.findById(videoId);
+        
+        if(!video){
+            throw new ApiError(400, "something went wrong while getting video from db")
+        }
+
+        return res
+        .status(200)
+        .json(
+            new ApiResponse(200, video, "video fetched successfully")
+        )
+        
+    }
+)
+
+const updateVideo = asyncHandler(
+    async(req, res)=>{
+        const {videoId} = req.params
+        const {title, description} = req.body
+        const thumbnailLocalPath = req.file.path
+
+        if(!title || !description || !thumbnailLocalPath){
+            throw new ApiError(400, "All fields are required")
+        }
+        if(!videoId){
+            throw new ApiError(404, "video id is missing")
+        }
+
+        const thumbnail = await uploadOnCloudinary(thumbnailLocalPath)
+
+        if(!thumbnail){
+            throw new ApiError(404, "something went wrong while uploading thumbnail")
+        }
+
+        const video = await Video.findById(videoId)
+
+        if(!video){
+            throw new ApiError(400, "video is not found")
+        }
+
+        // old thumbnail delete
+        const response = await cloudinary.uploader.destroy(video.thumbnail)
+        if(response){
+            console.log("old thumbnail deleted successfully");
+        }
+
+        const updatedVideo = await Video.findByIdAndUpdate(
+            videoId,
+            {
+                $set:{
+                    title,
+                    description,
+                    thumbnail: thumbnail.url
+                }
+            },
+            {
+                new: true
+            }
+        )
+
+        if(!updatedVideo){
+            throw new ApiError(500, "something went wrong while updating")
+        }
+
+        return res
+        .status(200)
+        .json(
+            new ApiResponse(200, updateVideo, "video details updated succesfully")
+        )
+
+    }
+)
+
+// const  = asyncHandler(
+//     async(req, res)=>{
+
+//     }
+// )
+
+export {publishAVideo, getVideoById, updateVideo}

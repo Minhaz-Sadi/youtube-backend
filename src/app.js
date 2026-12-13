@@ -1,6 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import userRouter from "./routes/user.route.js"
+import videoRouter  from "./routes/video.route.js"
 import cookieParser from "cookie-parser"
 
 const app = express();
@@ -19,6 +20,6 @@ app.use(express.static("public"))
 
 // localhost:3000/api/v1/users/register
 app.use("/api/v1/users", userRouter)
-// app.use("api/v1/video", videoRouter)
+app.use("/api/v1/video", videoRouter)
 
 export default app
