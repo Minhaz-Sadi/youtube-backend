@@ -289,4 +289,147 @@ const refreshAccessToken = asyncHandler(
     }
 )
 
-export {registerUser, loginUser, logoutUser, refreshAccessToken}
+
+const changeCurrentPassword = asyncHandler(
+    async(req, res)=>{
+        const {oldPassword, newPassword, confirmPassword} = req.body;
+
+        if(newPassword != confirmPassword){
+            throw new ApiError(401, "confirmPassword isn't match with newPassword")
+        }
+
+        const user = await User.findById(req.user._id);
+
+        const isPasswordCorrect = await user.isPasswordCorrect(oldPassword);
+
+        if(!isPasswordCorrect){
+            throw new ApiError(401, "Invalid old Password")
+        }
+
+        user.password = newPassword;
+        await user.save({validateBeforeSave: false});
+
+        return res
+        .status(200)
+        .json(
+            new ApiResponse(200, {}, "password updated successfuly")
+        )
+    }
+)
+
+// update user info
+
+const getCurrentUser = asyncHandler(
+    async(req, res)=>{
+        return res
+        .status(200)
+        .json(
+            new ApiResponse(200, req.user, "current user fetched")
+        )
+    }
+)
+
+const updateAccountDetails = asyncHandler(
+    async(req, res)=>{
+        const {fullName, email} = req.body;
+
+        if(!fullName && !email){
+            throw new ApiError(400, "All fields are required"); 
+        }
+
+        const user = await User.findByIdAndUpdate(
+            req.user._id,
+            {
+                $set:{
+                    fullName: fullName,
+                    email: email
+                }
+            },
+            {
+                new: true
+            }
+        ).select("-password -refreshToken");
+
+        if(!user){
+            throw new ApiError(500, "something went wrong in server")
+        }
+
+        return res
+        .status(200)
+        .json(
+            new ApiResponse(200, user, "Account details updated successfully")
+        )
+    }
+)
+
+
+// const updateBio = asyncHandler(
+//     async(req, res)=>{
+//         const {bio} = req.body;
+
+//         if(!bio){
+//             throw new ApiError(400, "bio required"); 
+//         }
+
+//         const user = await User.findByIdAndUpdate(
+//             req.user._id,
+//             {
+//                 $set:{
+//                     bio: bio
+//                 }
+//             },
+//             {
+//                 new: true
+//             }
+//         ).select("-password -refreshToken");
+
+//         if(!user){
+//             throw new ApiError(500, "something went wrong in server")
+//         }
+
+//         return res
+//         .status(200)
+//         .json(
+//             new ApiResponse(200, user, "Account details updated successfully")
+//         )
+//     }
+// )
+
+// const updateName = asyncHandler(
+//     async(req, res)=>{
+//         const {name} = req.body;
+
+//         if(!name){
+//             throw new ApiError(400, "name required"); 
+//         }
+
+//         const user = await User.findByIdAndUpdate(
+//             req.user._id,
+//             {
+//                 $set:{
+//                     name: name
+//                 }
+//             },
+//             {
+//                 new: true
+//             }
+//         ).select("-password -refreshToken");
+
+//         if(!user){
+//             throw new ApiError(500, "something went wrong in server")
+//         }
+
+//         return res
+//         .status(200)
+//         .json(
+//             new ApiResponse(200, user, "Account details updated successfully")
+//         )
+//     }
+// )
+
+
+
+
+export {registerUser, loginUser, logoutUser, refreshAccessToken,
+    changeCurrentPassword, getCurrentUser, updateAccountDetails
+}
