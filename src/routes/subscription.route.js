@@ -8,7 +8,7 @@ router.use(verifyJWT)
 
 router.route("/toggleSubscription/:channelId").post(toggleSubscription)
 router.route("/getUserChannelSubscribers/:channelId").get(getUserChannelSubscribers)
-router.route("/getSubscribedChannels/:channelId").get(getSubscribedChannels)
+router.route("/getSubscribedChannels/:subscriberId").get(getSubscribedChannels)
 
 
 
