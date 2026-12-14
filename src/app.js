@@ -2,7 +2,9 @@ import express from 'express';
 import cors from 'cors';
 import userRouter from "./routes/user.route.js"
 import videoRouter  from "./routes/video.route.js"
-import  subscriptionRouter  from "./routes/subscription.route.js";
+import subscriptionRouter  from "./routes/subscription.route.js";
+import commentRouter  from "./routes/comment.route.js";
+import likeRouter from "./routes/like.route.js"
 import cookieParser from "cookie-parser"
 
 const app = express();
@@ -23,5 +25,7 @@ app.use(express.static("public"))
 app.use("/api/v1/users", userRouter)
 app.use("/api/v1/video", videoRouter)
 app.use("/api/v1/subscription", subscriptionRouter)
+app.use("/api/v1/comment", commentRouter)
+app.use("/api/v1/like", likeRouter)
 
 export default app
