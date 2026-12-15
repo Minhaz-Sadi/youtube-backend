@@ -28,4 +28,12 @@ app.use("/api/v1/subscription", subscriptionRouter)
 app.use("/api/v1/comment", commentRouter)
 app.use("/api/v1/like", likeRouter)
 
+// use for error handle
+app.use((err, req, res, next) => {
+    res.status(err.statusCode || 500).json({
+        success: false,
+        message: err.message,
+    })
+})
+
 export default app

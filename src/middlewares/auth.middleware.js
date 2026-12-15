@@ -8,7 +8,7 @@ import { User } from "../model/user.model.js";
 
 export const verifyJWT = asyncHandler(
     async(req, res, next)=> {
-        const token = req.cookies?.access_token || req.header("Authorization").replace("Bearer ", "")
+        const token = req.cookies?.access_token || req.header("Authorization")?.replace("Bearer ", "")
         console.log(token);
         
 
