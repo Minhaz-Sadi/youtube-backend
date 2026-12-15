@@ -229,4 +229,23 @@ const togglePublishStatus = asyncHandler(
     }
 )
 
-export {publishAVideo, getVideoById, updateVideo, deleteVideo, togglePublishStatus}
+
+const getAllVideos = asyncHandler(
+    async(req, res)=>{
+        const videos = await Video.find({
+            isPublished: true
+        })
+        .sort({
+            createdAt: -1
+        })
+        .populate("videoUploader", "username fullName avatar");
+
+        return res
+        .status(200)
+        .json(
+            new ApiResponse(200, videos, "all videos fetched successfully")
+        )
+    }
+)
+
+export {publishAVideo, getVideoById, updateVideo, deleteVideo, togglePublishStatus, getAllVideos}
